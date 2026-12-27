@@ -2,9 +2,9 @@
 src = "src"
 out = "out"
 libs = ["../lib"]
-# Avoid embedding each checkout's absolute directory in the compiler metadata.
-auto_detect_remappings = false
-remappings = ["forge-std/=../lib/forge-std/src/"]
+# Keep machine-local dependency paths out of the deployed example.
+bytecode_hash = "none"
+cbor_metadata = false
 solc_version = "0.8.24"
 optimizer = true
 optimizer_runs = 1000000
