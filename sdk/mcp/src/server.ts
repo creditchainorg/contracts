@@ -30,6 +30,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import {
   Mandates,
+  planPurchase,
   QuantumEscape,
   canonical,
   canonicalJson,
@@ -140,6 +141,37 @@ export function createServer(config: Config): McpServer {
   }
 
   const server = new McpServer({ name: "creditchain-agents", version: "0.1.0" });
+
+  const field = z.string().min(1).max(256);
+  const amountWei = z.string().regex(/^(0|[1-9][0-9]{0,77})$/);
+  const count = z.number().int().nonnegative().safe();
+  const labels = z.array(field).max(32);
+  server.registerTool(
+    "procurement_preview",
+    {
+      title: "Preview procurement alternatives",
+      description: "Compare bounded offers locally. This advisory result cannot reserve funds, authorize a payment or sign a transaction.",
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      inputSchema: {
+        job: z.object({
+          id: field, deployment: field, work: field, input: field, settings: field,
+          dependencies: field, schema: field, evidence: field, scope: field,
+          privacy: z.enum(["local", "shared"]), providers: labels, tools: labels,
+          reward: count.positive(), deadlineMs: count.positive(), maximumWei: amountWei,
+          gasWei: amountWei, failureTerms: field,
+        }).strict(),
+        offers: z.array(z.object({
+          route: z.enum(["direct", "reuse", "market", "delegate"]), provider: field, tools: labels,
+          available: z.boolean(), latencyMs: count, successBps: count.max(10000),
+          resourceCost: count, feeWei: amountWei, gasWei: amountWei,
+        }).strict()).max(32),
+        reservedWei: amountWei,
+        elapsedMs: count,
+      },
+    },
+    async ({ job, offers, reservedWei, elapsedMs }) =>
+      json(planPurchase(job, offers, "router", reservedWei, elapsedMs)),
+  );
 
   server.registerTool(
     "contracts",

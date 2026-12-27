@@ -34,7 +34,24 @@ const text = (r: any) => r.content[0].text as string;
 test("lists its tools", { skip: !up && "no local chain" }, async () => {
   const client = await connect({});
   const names = (await client.listTools()).tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ["contracts", "escape_status", "mandate_pay", "mandate_sign", "mandate_status", "receipt_hash"]);
+  assert.deepEqual(names, ["contracts", "escape_status", "mandate_pay", "mandate_sign", "mandate_status", "procurement_preview", "receipt_hash"]);
+  const result = await client.callTool({
+    name: "procurement_preview",
+    arguments: {
+      job: {
+        id: "one", deployment: "isolated", work: "compile", input: "source", settings: "pinned",
+        dependencies: "tree", schema: "1", evidence: "rebuild", scope: "one",
+        privacy: "local", providers: ["provider"], tools: ["work"], reward: 1000,
+        deadlineMs: 1000, maximumWei: "100", gasWei: "10", failureTerms: "refund",
+      },
+      offers: [{ route: "market", provider: "provider", tools: ["work"], available: true,
+        latencyMs: 50, successBps: 9900, resourceCost: 5, feeWei: "75", gasWei: "10" }],
+      reservedWei: "50", elapsedMs: 0,
+    },
+  });
+  const planned = JSON.parse(text(result));
+  assert.equal(planned.chosen, "decline");
+  assert.deepEqual(planned.choices[0].blocked, ["private", "mandate"]);
 });
 
 test("an agent pays within its mandate through a relayer, and is refused outside it", { skip: !up && "no local chain" }, async () => {
