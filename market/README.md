@@ -13,4 +13,3 @@ Use an eligible local cache first when it has a valid binding and a verified out
 The price cap is 0.01 synthetic CCC and the refundable escrow deposit is 0.02. Report locked capital separately from price and gas. The helper receives part of the provider's gross, never a second buyer charge. Check that provider net plus helper share plus return equals the deposit. Verify the signed report and acceptance against a canonical receipt and finalized payload before treating the purchase as final. If the deadline passes, the refund is permissionless. Verify a single terminal state and zero residual escrow.
 
 Each group needs independent local validator keys, a matching genesis fingerprint and retained slashing protection. Require a connected, synchronized node with a common finalized ancestor before resuming duties. Four groups on one host demonstrate process isolation only. Keep private keys, node secrets, receipt archives and model prompts out of public repositories.
-
