@@ -17,3 +17,5 @@ export { creditchainArgos, creditchainMainnet } from "./chains.ts";
 export { Mandates, type Mandate, type MandateTerms, type SpendAuthorization } from "./mandates.ts";
 export { canonicalJson, makeReceipt, receiptHash, type Receipt } from "./receipts.ts";
 export { QuantumEscape, Scheme, mlDsaCommitment, type Escape } from "./escape.ts";
+
+export { planPurchase, cacheIdentity, type Job, type Option, type Route } from "./procurement.ts";
