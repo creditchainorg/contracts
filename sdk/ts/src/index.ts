@@ -21,3 +21,7 @@ export { QuantumEscape, Scheme, mlDsaCommitment, type Escape } from "./escape.ts
 export { planPurchase, cacheIdentity, type Job, type Option, type Route } from "./procurement.ts";
 
 export { computeIdentity, previewBuild, typedOffer, type ComputeOffer, type BuildPolicy, type SignedOffer } from "./exchange.ts";
+export {
+  previewService, prepareServiceOrder, serviceOfferHash,
+  type ServiceOffer, type ServiceQuote, type ServiceMandate,
+} from "./service.ts";

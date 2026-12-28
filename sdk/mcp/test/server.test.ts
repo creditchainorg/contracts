@@ -34,11 +34,17 @@ const text = (r: any) => r.content[0].text as string;
 test("lists its tools", { skip: !up && "no local chain" }, async () => {
   const client = await connect({});
   const names = (await client.listTools()).tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ["compute_offer_preview", "contracts", "escape_status", "mandate_pay", "mandate_sign", "mandate_status", "procurement_preview", "receipt_hash"]);
+  assert.deepEqual(names, ["compute_offer_preview", "contracts", "escape_status", "mandate_pay", "mandate_sign", "mandate_status", "procurement_preview", "receipt_hash", "service_offer_preview"]);
   const preview=await client.callTool({name:"compute_offer_preview",arguments:{
     policy:{order:"0x"+"12".repeat(32),contract:SHOP,buyer:SHOP,providers:[],suppliers:[],chainId:1,revision:1,
       priceLimit:"100",gasLimit:"50",deadline:Date.now()+10000,maxAgeMs:1000,disclosure:"local"},bids:[]}});
   assert.equal(JSON.parse(text(preview)).selected,null);
+  const service=await client.callTool({name:"service_offer_preview",arguments:{
+    policy:{chainId:42,genesis:"0x"+"12".repeat(32),contract:SHOP,buyer:"0x"+"33".repeat(20),
+      workflow:"0x"+"44".repeat(32),mandate:"0x"+"45".repeat(32),providers:[],suppliers:[],
+      principalCap:"24000",grossCap:"11000",feeCap:"500",shared:false,revision:1,
+      deadline:Math.floor(Date.now()/1000)+60},offers:[]}});
+  assert.deepEqual(JSON.parse(text(service)),{version:"service/1",eligible:[],results:[]});
   const result = await client.callTool({
     name: "procurement_preview",
     arguments: {

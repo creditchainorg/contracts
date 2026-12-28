@@ -32,6 +32,7 @@ import {
   Mandates,
   planPurchase,
   previewBuild,
+  previewService,
   QuantumEscape,
   canonical,
   canonicalJson,
@@ -147,6 +148,30 @@ export function createServer(config: Config): McpServer {
   const amountWei = z.string().regex(/^(0|[1-9][0-9]{0,77})$/);
   const count = z.number().int().nonnegative().safe();
   const labels = z.array(field).max(32);
+  server.registerTool(
+    "service_offer_preview",
+    {
+      title: "Review signed service offers",
+      description: "Check service/1 signatures, mandate scope, timing and per-offer ceilings. Does not reserve capacity or funds.",
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      inputSchema: {
+        policy: z.object({
+          chainId:count,genesis:field,contract:address,buyer:address,mandate:field,workflow:field,
+          providers:z.array(address).max(32),suppliers:z.array(address).max(32),
+          principalCap:amountWei,grossCap:amountWei,feeCap:amountWei,
+          shared:z.boolean(),revision:count,deadline:count,
+        }).strict(),
+        offers:z.array(z.object({
+          quote:z.object({
+            id:field,stage:field,provider:address,supplier:address,reserve:amountWei,price:amountWei,
+            share:amountWei,expiry:count,lease:field,outputSpec:field,revision:count,
+            validUntil:count,slot:field,observed:count,
+          }).strict(),signature:field,
+        }).strict()).max(32),
+      },
+    },
+    async ({policy,offers}) => json(await previewService(policy,offers,Math.floor(Date.now()/1000))),
+  );
   server.registerTool(
     "compute_offer_preview",
     {
