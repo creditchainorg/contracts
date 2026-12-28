@@ -31,6 +31,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import {
   Mandates,
   planPurchase,
+  previewBuild,
   QuantumEscape,
   canonical,
   canonicalJson,
@@ -146,6 +147,29 @@ export function createServer(config: Config): McpServer {
   const amountWei = z.string().regex(/^(0|[1-9][0-9]{0,77})$/);
   const count = z.number().int().nonnegative().safe();
   const labels = z.array(field).max(32);
+  server.registerTool(
+    "compute_offer_preview",
+    {
+      title: "Review signed build offers",
+      description: "Compare exact compiler commitments against local policy. No source upload, hold or signing.",
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      inputSchema: {
+        policy: z.object({
+          order:field,chainId:count,contract:field,buyer:field,providers:labels,suppliers:labels,
+          disclosure:z.enum(["local","shared"]),revision:count,priceLimit:amountWei,gasLimit:amountWei,
+          deadline:count,maxAgeMs:count,
+        }).strict(),
+        bids: z.array(z.object({
+          terms:z.object({
+            order:field,buyer:field,provider:field,supplier:field,quoteId:field,quoteRevision:count,
+            priceWei:amountWei,supplierWei:amountWei,gasWei:amountWei,observed:count,free:count,
+            queue:count,etaMs:count,expires:count,leaseUntil:count,resource:field,failure:field,
+          }).strict(),signature:field,
+        }).strict()).max(32),
+      },
+    },
+    async ({policy,bids}) => json(await previewBuild(policy,bids,Date.now())),
+  );
   server.registerTool(
     "procurement_preview",
     {

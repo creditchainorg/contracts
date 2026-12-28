@@ -1,0 +1,9 @@
+# Signed compiler purchases in the local lab
+
+Install the locked SDK dependencies, build sdk/ts, then sdk/mcp. Run the SDK tests with Node 26 and run `forge test --offline` here with Solidity 0.8.24. The existing invoice protocol is unchanged.
+
+For build/1, construct a fresh compute/1 order with a complete canonical source graph, flags, requested results, behavior checks, rights, binary digest, validator root, execution genesis, chain ID, contract and authorization window. Use `computeIdentity` on the structured object. Obtain signatures over `typedOffer(policy, terms)`. The read-only `compute_offer_preview` MCP tool and `previewBuild(policy, bids, nowMs)` return an exact signed selection, ordered alternatives and per-offer rejection reasons. Use integer wei strings and millisecond observations. A new revision requires a new signature and fresh approval.
+
+Only disclose an authorized graph to an allowed worker after both the slot lease and the matching deposit have been confirmed. A signature alone does not reserve a slot. The example sponsor funds four disposable lab identities and the deposit. The buyer reserves once against the pinned quote and lease, the provider reports a digest and the buyer accepts only after independent reproduction and finalized delivery. Fee allowance and aggregate exposure are enforced by the off-chain wallet. The buyer is trusted to check signatures, correctness, confidentiality and finality. The EVM enforces the identities, terms, time limits, single outcome and atomic split. Anyone may trigger a full refund at expiry, including after a rejected result.
+
+Run the full loopback example with `./devstation exchange --demo` in a provisioned CreditForge DevStation. Use a new disposable network and synthetic balances only. Independent operators, public-chain use and production security are outside this experiment.

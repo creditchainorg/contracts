@@ -15,3 +15,6 @@
 # SDK packages
 node_modules/
 sdk/*/dist/
+
+# Local Foundry artifacts for compute orders
+market/private/
