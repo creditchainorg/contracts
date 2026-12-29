@@ -15,6 +15,8 @@
  *   PAY_LIMIT              optional extra local cap per payment, smallest unit
  *   CREDITCHAIN_ALLOW_MAINNET=1   required before it will touch CreditChain mainnet (pre-audit)
  */
+import { inspectSession } from "@creditchain/agents/session";
+import { inspectAgent, type Event as PassportEvent } from "@creditchain/agents/identity";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -149,6 +151,22 @@ export function createServer(config: Config): McpServer {
   const amountWei = z.string().regex(/^(0|[1-9][0-9]{0,77})$/);
   const count = z.number().int().nonnegative().safe();
   const labels = z.array(field).max(32);
+  server.registerTool("agent_passport_inspect", {
+    title: "Inspect a pinned economic identity",
+    description: "Verify signed lifecycle continuity. The caller must supply the trusted latest tip. No spending authority.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: { anchor: field, tip: field, history: z.array(z.record(z.string(), z.unknown())).min(1).max(4096) },
+  }, async ({history, anchor, tip}) => json(inspectAgent(history as unknown as PassportEvent[], anchor, tip)));
+  server.registerTool("session_account_inspect", {
+    title: "Reconcile session movements",
+    description: "Account for transfers, remaining principal and credit liabilities. Verify on-chain evidence separately.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: {
+      session: field, fundedWei: amountWei, lockedWei: amountWei, buyerReturnedWei: amountWei, buyerClaimWei: amountWei,
+      orders: z.array(z.object({order:field, paidProviderWei:amountWei, paidSupplierWei:amountWei,
+        claimProviderWei:amountWei, claimSupplierWei:amountWei}).strict()).min(1).max(16),
+    },
+  }, async (account) => json(inspectSession(account)));
   const serviceSchema = {
     policy: z.object({
       chainId:count,genesis:field,contract:address,buyer:address,mandate:field,workflow:field,

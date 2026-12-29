@@ -5,7 +5,9 @@
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./identity": { "types": "./dist/identity.d.ts", "default": "./dist/identity.js" },
+    "./session": { "types": "./dist/session.d.ts", "default": "./dist/session.js" }
   },
   "files": ["dist", "README.md"],
   "engines": { "node": ">=22.6" },
