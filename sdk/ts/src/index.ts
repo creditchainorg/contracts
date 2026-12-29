@@ -25,3 +25,4 @@ export {
   previewService, prepareServiceOrder, serviceOfferHash,
   type ServiceOffer, type ServiceQuote, type ServiceMandate,
 } from "./service.ts";
+export { previewQueue, queueSpec } from "./queue.ts";
