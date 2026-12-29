@@ -2,7 +2,7 @@
 import {createHash,createPublicKey,verify} from 'node:crypto';
 type Fields = Record<string,unknown>;
 function check(x:unknown, message:string): asserts x { if (!x) throw Error(message); }
-const word=(x:unknown)=>typeof x==='string' && /^[0-9a-f]{64}$/.test(x);
+const word=(x:unknown)=>typeof x==='string' && /^[0-9a-f]{64}$/.test(x) && x!=='0'.repeat(64);
 const id=(x:unknown)=>typeof x==='string' && /^[a-z][a-z0-9_-]{0,48}$/.test(x);
 function object(x:unknown):Fields {
   check(x!==null && typeof x==='object' && Object.getPrototypeOf(x)===Object.prototype,'object');
@@ -10,12 +10,16 @@ function object(x:unknown):Fields {
 }
 function exact(x:unknown,fields:string) {
   const o=object(x);
-  check(Object.keys(o).sort().join(' ')===fields.split(' ').sort().join(' '),'fields');
+  const expected=fields.split(' ');
+  check(Object.keys(o).length===expected.length && expected.every(k=>Object.hasOwn(o,k)),'fields');
   return o;
 }
 export function canonical(x:unknown):string {
   if(x===null || typeof x==='boolean' || typeof x==='string' || Number.isSafeInteger(x))return JSON.stringify(x);
-  if(Array.isArray(x))return '['+x.map(canonical).join(',')+']';
+  if(Array.isArray(x)) {
+    check(Object.keys(x).length===x.length && Array.from(x.keys()).every(i=>Object.hasOwn(x,i)),'array');
+    return '['+x.map(canonical).join(',')+']';
+  }
   const o=object(x);
   return '{'+Object.keys(o).sort().map(k=>{
     check(/^[a-zA-Z0-9_-]+$/.test(k),'key');
@@ -48,7 +52,11 @@ export function inspectCharter(raw:unknown) {
   }
   check(allowed.every(r=>seen.has(r)),'capability gap');
   const caps=c.capability_requirements;
-  check(Array.isArray(caps) && caps.length>=3 && caps.every(id) && new Set(caps).size===caps.length,'capabilities');
+  const required=c.economic_purpose==='release'?['compile','assess','verify']:['normalize','reconcile','verify'];
+  check(Array.isArray(caps) && caps.every(id) && new Set(caps).size===caps.length &&
+    required.every(cap=>caps.includes(cap)),'capabilities');
+  const founders=new Set(c.founding_members.map(name=>(roles[name] as string[])[0]));
+  check(['owner','coordinate','treasury','verify'].every(role=>founders.has(role)),'founding authority');
   const limits=exact(c.spending_limits,'funding gross fees per_order');
   check(natural(limits.gross)<=natural(limits.funding) && natural(limits.per_order)<=natural(limits.funding),'limits');
   natural(limits.fees);
@@ -63,21 +71,39 @@ export function inspectCharter(raw:unknown) {
     dispute_policy:'freeze-contested',succession_policy:'quorum-or-suspend',termination_policy:'zero-liabilities',privacy_policy:'role-and-project'};
   for(const k of Object.keys(policy))check(c[k]===policy[k],'unsupported policy');
   check(Array.isArray(c.evidence_references) && c.evidence_references.length>0 && c.evidence_references.every(word),'evidence');
+  check(c.enterprise_id===digest(['firm/1',identities,c.evidence_references[0]]),'enterprise identity');
   return charter_digest;
 }
-/** Check the externally pinned epoch, unique authorized signers and exact decision. */
-export function verifyDecision(decision:unknown, keys:Record<string,string>, permit:string[], epoch:number, signatures:unknown) {
-  const e=object(decision), signed=object(signatures);
+export type DecisionPin = {org:string,prev:string,seq:number,notBefore:number};
+/** Verify a complete decision using the caller's independent role and epoch state.
+ * A caller tracking a journal may additionally bind the next expected link and time.
+ */
+export function verifyDecision(decision:unknown, keys:Record<string,string>, permit:string[], epoch:number,
+  signatures:unknown, pin?:DecisionPin) {
+  const e=exact(decision,'org seq at epoch actors kind data prev'), signed=object(signatures);
+  object(e.data);
+  const seq=natural(e.seq), at=natural(e.at);
   check(natural(e.epoch)===natural(epoch) && word(e.org) && word(e.prev) && id(e.kind),'decision scope');
-  check(permit.length>0 && permit.length===Object.keys(signed).length && new Set(permit).size===permit.length,'threshold');
+  if(pin!==undefined) {
+    exact(pin,'org seq prev notBefore');
+    check(pin.org===e.org && pin.prev===e.prev && natural(pin.seq)===seq &&
+      Number.isSafeInteger(pin.notBefore) && pin.notBefore>=0 && at>=pin.notBefore,'journal pin');
+  }
+  check(Array.isArray(permit) && permit.length>0 && permit.length===Object.keys(signed).length &&
+    new Set(permit).size===permit.length,'threshold');
+  const actors=e.actors;
+  check(Array.isArray(actors) && actors.length===permit.length &&
+    permit.every((name,i)=>id(name) && actors[i]===name),'actors');
   const unique=new Set<string>();
+  const message=Buffer.from(canonical(['creditchain.enterprise/1',decision]));
   for(const who of permit) {
+    check(Object.hasOwn(keys,who) && Object.hasOwn(signed,who),'authorization');
     const raw=keys[who],sig=signed[who];
-    check(id(who) && typeof sig==='string' && typeof raw==='string','signer');
+    check(typeof sig==='string' && typeof raw==='string','signer');
     const key=createPublicKey({key:Buffer.from(raw,'base64'),format:'der',type:'spki'});
     check(key.asymmetricKeyType==='ed25519' && key.export({format:'der',type:'spki'}).toString('base64')===raw,'key');
     const s=Buffer.from(sig,'base64');
-    check(s.toString('base64')===sig && verify(null,Buffer.from(canonical(['creditchain.enterprise/1',decision])),key,s),'invalid approval');
+    check(s.length===64 && s.toString('base64')===sig && verify(null,message,key,s),'invalid approval');
     unique.add(raw);
   }
   check(unique.size===permit.length,'shared key');
