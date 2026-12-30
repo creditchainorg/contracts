@@ -26,3 +26,4 @@ export {
   type ServiceOffer, type ServiceQuote, type ServiceMandate,
 } from "./service.ts";
 export { previewQueue, queueSpec } from "./queue.ts";
+export { previewIndustryOrder, inspectIndustryRight, requestCommitments, type EngineeringRequest, type IndustryTerms } from "./industry.ts";

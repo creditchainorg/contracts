@@ -15,6 +15,7 @@
  *   PAY_LIMIT              optional extra local cap per payment, smallest unit
  *   CREDITCHAIN_ALLOW_MAINNET=1   required before it will touch CreditChain mainnet (pre-audit)
  */
+import { previewIndustryOrder } from "@creditchain/agents";
 import { inspectFundedRight, inspectPortfolioRight } from "@creditchain/agents/capital";
 import { inspectSession } from "@creditchain/agents/session";
 import { inspectAgent, type Event as PassportEvent } from "@creditchain/agents/identity";
@@ -190,6 +191,15 @@ export function createServer(config: Config): McpServer {
       fundedAt:count, assignedAt:count, collectedAt:count, maturity:count, asOf:count, cutoff:count, revoked:z.boolean(),
     },
   }, async (position) => json(inspectPortfolioRight(position)));
+  server.registerTool("industry_order_preview", {
+    title: "Check a voluntary engineering order",
+    description: "Compare projected customer, seller and financier benefits in common units. Read only, with no signing or settlement authority.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: {
+      face:amountWei, advance:amountWei, enterpriseCost:amountWei, financingCost:amountWei,
+      value:amountWei, alternative:amountWei, price:amountWei, financed:z.boolean(),
+    },
+  }, async (terms) => json(previewIndustryOrder(terms)));
   const serviceSchema = {
     policy: z.object({
       chainId:count,genesis:field,contract:address,buyer:address,mandate:field,workflow:field,
