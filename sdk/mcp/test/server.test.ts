@@ -36,7 +36,7 @@ const text = (r: any) => r.content[0].text as string;
 test("lists its tools", { skip: !up && "no local chain" }, async () => {
   const client = await connect({});
   const names = (await client.listTools()).tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ["agent_passport_inspect", "compute_offer_preview", "contracts", "escape_status", "mandate_pay", "mandate_sign", "mandate_status", "procurement_preview", "queue_offer_preview", "receipt_hash", "service_offer_preview", "session_account_inspect"]);
+  assert.deepEqual(names, ["agent_passport_inspect", "compute_offer_preview", "contracts", "escape_status", "funded_right_inspect", "mandate_pay", "mandate_sign", "mandate_status", "procurement_preview", "queue_offer_preview", "receipt_hash", "service_offer_preview", "session_account_inspect"]);
   const custody = Array.from({length: 3}, () => generateKeyPairSync("ed25519"));
   const [owner,recovery,signer] = custody.map(k=>k.publicKey.export({format:"der",type:"spki"}).toString("base64"));
   const data = {operator:"lab",owner,recovery,signer,nonce:"a".repeat(64),wallet:"b".repeat(64),
@@ -47,6 +47,14 @@ test("lists its tools", { skip: !up && "no local chain" }, async () => {
   const passport = (tip:string)=>client.callTool({name:"agent_passport_inspect",arguments:{anchor,tip,history:[event]}});
   assert.equal(JSON.parse(text(await passport(eventId(event)))).active,signer);
   assert.equal((await passport(anchor)).isError,true);
+  const right = {id:"0x"+"11".repeat(32), enterprise:"0x"+"12".repeat(20), buyer:"0x"+"13".repeat(20),
+    holder:"0x"+"14".repeat(20), faceWei:"3000", laterWei:"3400", fundedWei:"6400", remainingWei:"3000", saleWei:"2800",
+    firstAccepted:true, laterAccepted:true, transferable:true, disputed:false, collected:false, returned:false,
+    maturity:600, asOf:300};
+  const previewRight = await client.callTool({name:"funded_right_inspect", arguments:right});
+  assert.equal(JSON.parse(text(previewRight)).pendingFaceWei, "3000");
+  const unsupported = await client.callTool({name:"funded_right_inspect", arguments:{...right, collected:true}});
+  assert.equal(unsupported.isError, true);
   const session = await client.callTool({name:"session_account_inspect",arguments:{
     session:"0x"+"11".repeat(32),fundedWei:"101",lockedWei:"11",buyerReturnedWei:"10",buyerClaimWei:"0",
     orders:[{order:"0x"+"12".repeat(32),paidProviderWei:"68",paidSupplierWei:"0",claimProviderWei:"0",claimSupplierWei:"12"}]}});

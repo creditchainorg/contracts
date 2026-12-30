@@ -15,6 +15,7 @@
  *   PAY_LIMIT              optional extra local cap per payment, smallest unit
  *   CREDITCHAIN_ALLOW_MAINNET=1   required before it will touch CreditChain mainnet (pre-audit)
  */
+import { inspectFundedRight } from "@creditchain/agents/capital";
 import { inspectSession } from "@creditchain/agents/session";
 import { inspectAgent, type Event as PassportEvent } from "@creditchain/agents/identity";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -167,6 +168,17 @@ export function createServer(config: Config): McpServer {
         claimProviderWei:amountWei, claimSupplierWei:amountWei}).strict()).min(1).max(16),
     },
   }, async (account) => json(inspectSession(account)));
+  server.registerTool("funded_right_inspect", {
+    title: "Reconcile one funded claim",
+    description: "Check a supplied v1 accounting snapshot. Independently authenticate finality, ownership and legal eligibility.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: {
+      id:field, enterprise:address, buyer:address, holder:address,
+      faceWei:amountWei, laterWei:amountWei, fundedWei:amountWei, remainingWei:amountWei, saleWei:amountWei,
+      firstAccepted:z.boolean(), laterAccepted:z.boolean(), transferable:z.boolean(),
+      disputed:z.boolean(), collected:z.boolean(), returned:z.boolean(), maturity:count, asOf:count,
+    },
+  }, async (position) => json(inspectFundedRight(position)));
   const serviceSchema = {
     policy: z.object({
       chainId:count,genesis:field,contract:address,buyer:address,mandate:field,workflow:field,
