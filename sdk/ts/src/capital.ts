@@ -110,3 +110,48 @@ export function inspectFundedRight(position: FundedPosition) {
     paidByCustomer:{enterpriseWei:String(enterpriseWei), providerWei:String(providerWei), refundWei:String(refundWei)},
     financingPaidByProviderWei:String(sale), evidence:"caller-supplied snapshot, accounting only"}
 }
+
+/** Read-only reconciliation for CapitalRight. Authenticate native receipts and
+ * finality separately before using any of the reported balances. */
+export interface PortfolioRight {
+  id:string; enterprise:string; holder:string; provider:string; buyer:string
+  faceWei:string; advanceWei:string; cashWei:string; reserveWei:string
+  otherReservedWei:string; financingCostWei:string; networkWei:string
+  fundedAt:number; assignedAt:number; collectedAt:number; maturity:number; asOf:number
+  cutoff:number; revoked:boolean
+}
+export function inspectPortfolioRight(p:PortfolioRight) {
+  const requireField=(ok:boolean,reason:string)=>{ if(!ok)throw Error('Invalid portfolio '+reason) }
+  const amount=(n:string)=>{
+    requireField(typeof n==='string'&&/^(0|[1-9]\d{0,77})$/.test(n)&&BigInt(n)<2n**256n,'amount')
+    return BigInt(n)
+  }
+  const addr=(a:string)=>{
+    requireField(typeof a==='string'&&/^0x[0-9a-f]{40}$/i.test(a)&&BigInt(a)!==0n,'address')
+    return a.toLowerCase()
+  }
+  requireField(typeof p.id==='string'&&/^0x[0-9a-f]{64}$/i.test(p.id)&&BigInt(p.id)!==0n,'id')
+  const provider=addr(p.provider), owner=addr(p.enterprise), buyer=addr(p.buyer)
+  requireField(new Set([provider,owner,buyer]).size===3,'roles')
+  const {fundedAt,assignedAt,collectedAt,maturity,asOf,cutoff}=p
+  requireField([fundedAt,assignedAt,collectedAt,maturity,asOf,cutoff].every(t=>Number.isSafeInteger(t)&&t>=0)&&
+    fundedAt>0&&fundedAt<=asOf&&cutoff>fundedAt&&(maturity===0||maturity>cutoff),'time')
+  const sold=assignedAt!==0, closed=collectedAt!==0
+  requireField(typeof p.revoked==='boolean'&&(!sold||(!p.revoked&&assignedAt>=fundedAt&&assignedAt<cutoff&&
+    assignedAt<maturity&&assignedAt<=asOf)),'assignment')
+  requireField(!closed||(collectedAt>=Math.max(maturity,fundedAt,assignedAt)&&collectedAt<=asOf),'collection')
+  requireField(addr(p.holder)===(sold?provider:owner),'beneficiary')
+  const face=amount(p.faceWei), advance=amount(p.advanceWei), cash=amount(p.cashWei)
+  const costs=amount(p.financingCostWei)+amount(p.networkWei)
+  const free=cash-amount(p.reserveWei)-amount(p.otherReservedWei)
+  requireField(face<2n**128n&&advance>0n&&face>=advance&&free>=0n,'capital')
+  const paid=sold?advance:0n, received=sold&&closed?face:0n
+  const exposure=sold&&!closed?advance:0n
+  return {id:p.id,holder:p.holder,status:closed?'collected':sold?'assigned':p.revoked?'revoked':'funded',
+    customerBackingWei:String(closed?0n:face),providerPrincipalWei:String(paid),
+    providerOutstandingWei:String(exposure),pendingProviderWei:String(sold&&!closed?face:0n),
+    providerCollectedWei:String(received),providerSpendableWei:String(free),
+    providerNetCashFlowWei:String(received-paid-costs),
+    providerCapitalWeiSeconds:String(paid*BigInt((collectedAt||asOf)-assignedAt)),
+    note:'Current cash is measured separately. A claim never increases spendable cash.'}
+}

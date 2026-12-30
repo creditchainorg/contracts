@@ -15,7 +15,7 @@
  *   PAY_LIMIT              optional extra local cap per payment, smallest unit
  *   CREDITCHAIN_ALLOW_MAINNET=1   required before it will touch CreditChain mainnet (pre-audit)
  */
-import { inspectFundedRight } from "@creditchain/agents/capital";
+import { inspectFundedRight, inspectPortfolioRight } from "@creditchain/agents/capital";
 import { inspectSession } from "@creditchain/agents/session";
 import { inspectAgent, type Event as PassportEvent } from "@creditchain/agents/identity";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -179,6 +179,17 @@ export function createServer(config: Config): McpServer {
       disputed:z.boolean(), collected:z.boolean(), returned:z.boolean(), maturity:count, asOf:count,
     },
   }, async (position) => json(inspectFundedRight(position)));
+  server.registerTool("capital_allocation_inspect", {
+    title: "Reconcile allocated principal and holder",
+    description: "Read-only accounting of one supplied CapitalRight snapshot. Verify the chain, finality and account balances separately.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: {
+      id:field, enterprise:address, holder:address, provider:address, buyer:address,
+      faceWei:amountWei, advanceWei:amountWei, cashWei:amountWei, reserveWei:amountWei,
+      otherReservedWei:amountWei, financingCostWei:amountWei, networkWei:amountWei,
+      fundedAt:count, assignedAt:count, collectedAt:count, maturity:count, asOf:count, cutoff:count, revoked:z.boolean(),
+    },
+  }, async (position) => json(inspectPortfolioRight(position)));
   const serviceSchema = {
     policy: z.object({
       chainId:count,genesis:field,contract:address,buyer:address,mandate:field,workflow:field,

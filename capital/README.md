@@ -1,0 +1,9 @@
+# CapitalRight
+
+Synthetic local settlement of one accepted and fully funded receivable per identifier. This contract is a separate laboratory interface. It does not upgrade FundedRight. Test only on an isolated chain with synthetic funds. The contract has no auction, autonomous signer or underwriting authority.
+
+The original buyer deposits face value on an accepted work commitment. A transfer needs a live deadline, original enterprise approval and exact payment by the chosen provider. The beneficiary changes atomically with the advance. Revocation affects only an unsold claim. The new job uses independent supplier and customer transfers. The legal holder collects the old face value even when the new job fails. A zero maturity allows immediate ordinary collection.
+
+Keep reservations in the owner’s durable authorization controller. Check chain ID, validator root, contract address, the complete terms, the committed work, the approved quote and canonical finality before any dependent step. A withheld response requires receipt reconciliation under the original hash. Never sign a replacement until the original disposition is known. This laboratory assumes independently verified work and cooperative recipients. Refusing native transfers or losing a holder key can prevent collection. No dispute court or production custody is provided.
+
+Run `forge test --offline` here with Solidity 0.8.24 and `node --test inspection.test.ts` with Node 26. After building both SDK packages, run `node ../sdk/mcp/test/capital.offline.ts`. The TypeScript helper `inspectPortfolioRight` and the read-only MCP tool `capital_allocation_inspect` inspect a caller-supplied snapshot. Supply current cash after postings. Amounts are decimal wei strings and times are Unix seconds. Zero assignment and collection timestamps mean absent. A pending claim does not increase spendable cash. The inspector cannot authenticate a chain snapshot.

@@ -36,7 +36,7 @@ const text = (r: any) => r.content[0].text as string;
 test("lists its tools", { skip: !up && "no local chain" }, async () => {
   const client = await connect({});
   const names = (await client.listTools()).tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ["agent_passport_inspect", "compute_offer_preview", "contracts", "escape_status", "funded_right_inspect", "mandate_pay", "mandate_sign", "mandate_status", "procurement_preview", "queue_offer_preview", "receipt_hash", "service_offer_preview", "session_account_inspect"]);
+  assert.deepEqual(names, ["agent_passport_inspect", "capital_allocation_inspect", "compute_offer_preview", "contracts", "escape_status", "funded_right_inspect", "mandate_pay", "mandate_sign", "mandate_status", "procurement_preview", "queue_offer_preview", "receipt_hash", "service_offer_preview", "session_account_inspect"]);
   const custody = Array.from({length: 3}, () => generateKeyPairSync("ed25519"));
   const [owner,recovery,signer] = custody.map(k=>k.publicKey.export({format:"der",type:"spki"}).toString("base64"));
   const data = {operator:"lab",owner,recovery,signer,nonce:"a".repeat(64),wallet:"b".repeat(64),
