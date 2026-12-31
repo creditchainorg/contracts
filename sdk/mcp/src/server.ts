@@ -15,7 +15,7 @@
  *   PAY_LIMIT              optional extra local cap per payment, smallest unit
  *   CREDITCHAIN_ALLOW_MAINNET=1   required before it will touch CreditChain mainnet (pre-audit)
  */
-import { previewIndustryOrder, supplyPreview, industrialPreview } from "@creditchain/agents";
+import { previewIndustryOrder, supplyPreview, industrialPreview, continuityPreview } from "@creditchain/agents";
 import { inspectFundedRight, inspectPortfolioRight } from "@creditchain/agents/capital";
 import { inspectSession } from "@creditchain/agents/session";
 import { inspectAgent, type Event as PassportEvent } from "@creditchain/agents/identity";
@@ -191,6 +191,16 @@ export function createServer(config: Config): McpServer {
       fundedAt:count, assignedAt:count, collectedAt:count, maturity:count, asOf:count, cutoff:count, revoked:z.boolean(),
     },
   }, async (position) => json(inspectPortfolioRight(position)));
+  server.registerTool("continuity_review", {
+    title: "Inspect an operator change in the planning rehearsal",
+    description: "Read-only outstanding claim and spending-cap arithmetic. No finality, signing or payment authority.",
+    annotations: {readOnlyHint: true, openWorldHint: false},
+    inputSchema: {
+      disposition: z.enum(["pending", "completed", "refunded", "awarded", "winding-down"]),
+      reviewer: amountWei, engineer: amountWei, buyer: amountWei, fulfiller: amountWei,
+      escrow: amountWei, spent: amountWei, pending: amountWei, held: amountWei,
+    },
+  }, async terms => json(continuityPreview(terms)));
   server.registerTool("industrial_savings_review", {
     title: "Compare verified layout costs against the licensed fallback",
     description: "Read-only synthetic whole-unit arithmetic. Independently verify the inputs, rights, loss limits and liquidity before requesting a mandate.",
