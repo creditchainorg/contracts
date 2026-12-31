@@ -13,6 +13,7 @@
   },
   "files": ["dist", "README.md"],
   "engines": { "node": ">=22.6" },
+  "overrides": { "ws": "8.23.4" },
   "scripts": {
     "abi": "node scripts/abi.ts",
     "build": "tsc -p tsconfig.json",

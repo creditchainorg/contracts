@@ -6,6 +6,7 @@
   "type": "module",
   "bin": { "creditchain-agents-mcp": "./dist/server.js" },
   "engines": { "node": ">=22.6" },
+  "overrides": { "ws": "8.23.4" },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -16,7 +17,7 @@
     "@creditchain/agents": "file:../ts",
     "@modelcontextprotocol/sdk": "^1.17.0",
     "viem": "^2.46.3",
-    "zod": "^3.25.0"
+    "zod": "4.6.7"
   },
   "devDependencies": { "typescript": "~5.9.3", "@types/node": "^22.10.0" }
 }

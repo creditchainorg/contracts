@@ -384,7 +384,7 @@ export function createServer(config: Config): McpServer {
     {
       title: "Receipt hash",
       description: "The 32-byte commitment of a receipt document: keccak256 of its RFC 8785 canonical JSON.",
-      inputSchema: { document: z.record(z.unknown()) },
+      inputSchema: { document: z.record(z.string(), z.unknown()) },
       annotations: { readOnlyHint: true },
     },
     async ({ document }) => json({ canonical: canonicalJson(document), hash: receiptHash(document as Receipt) }),
