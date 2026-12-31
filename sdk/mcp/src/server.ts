@@ -15,7 +15,7 @@
  *   PAY_LIMIT              optional extra local cap per payment, smallest unit
  *   CREDITCHAIN_ALLOW_MAINNET=1   required before it will touch CreditChain mainnet (pre-audit)
  */
-import { previewIndustryOrder, supplyPreview } from "@creditchain/agents";
+import { previewIndustryOrder, supplyPreview, industrialPreview } from "@creditchain/agents";
 import { inspectFundedRight, inspectPortfolioRight } from "@creditchain/agents/capital";
 import { inspectSession } from "@creditchain/agents/session";
 import { inspectAgent, type Event as PassportEvent } from "@creditchain/agents/identity";
@@ -191,6 +191,17 @@ export function createServer(config: Config): McpServer {
       fundedAt:count, assignedAt:count, collectedAt:count, maturity:count, asOf:count, cutoff:count, revoked:z.boolean(),
     },
   }, async (position) => json(inspectPortfolioRight(position)));
+  server.registerTool("industrial_savings_review", {
+    title: "Compare verified layout costs against the licensed fallback",
+    description: "Read-only synthetic whole-unit arithmetic. Independently verify the inputs, rights, loss limits and liquidity before requesting a mandate.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: {
+      fallback: amountWei, proposed: amountWei, acquisition: amountWei, production: amountWei,
+      reviewPay: amountWei, reviewCost: amountWei, relayPay: amountWei, relayCost: amountWei,
+      mandate: amountWei, price: amountWei, shareBps: amountWei, route: z.enum(["direct", "shared"]),
+      pricing: z.enum(["fixed", "share"]),
+    },
+  }, async (terms) => json(industrialPreview(terms)));
   server.registerTool("supply_budget_review", {
     title: "Compare a synthetic supply offer with the customer's alternative",
     description: "Read-only exposure and reserve arithmetic. All values must use the same unit. No payment or signing.",

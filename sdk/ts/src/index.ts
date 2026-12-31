@@ -28,3 +28,4 @@ export {
 export { previewQueue, queueSpec } from "./queue.ts";
 export { previewIndustryOrder, inspectIndustryRight, requestCommitments, type EngineeringRequest, type IndustryTerms } from "./industry.ts";
 export { supplyRoot, supplyPreview, type Milestone, type Budget } from "./supply.ts";
+export { industrialPreview, type IndustrialTerms } from "./industrial.ts";
