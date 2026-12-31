@@ -11,7 +11,8 @@ await Promise.all([server.connect(a),client.connect(b)])
 try {
   const name='receipt_hash'
   const tools=(await client.listTools()).tools
-  assert.equal(tools.length,17)
+  assert.equal(tools.length,18)
+  assert.equal(tools.find(t=>t.name==='continuity_review')?.annotations?.readOnlyHint,true)
   assert.equal(tools.find(t=>t.name===name)?.annotations?.readOnlyHint,true)
   async function check(document:unknown) {
     const reply=await client.callTool({name,arguments:{document}})
