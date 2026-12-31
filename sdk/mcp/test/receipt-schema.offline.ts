@@ -26,7 +26,7 @@ try {
   for(const document of [null,1,false,'x',[1,2]]) {
     assert((await client.callTool({name,arguments:{document}})).isError)
   }
-  console.log('Receipt hash verified with nested JSON, key ordering, 17 registered tools and five invalid document shapes')
+  console.log('Receipt hash verified with nested JSON, key ordering, '+tools.length+' registered tools and five invalid document shapes')
 } finally {
   await client.close()
   await server.close()
