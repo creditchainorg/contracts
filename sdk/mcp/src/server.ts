@@ -15,7 +15,7 @@
  *   PAY_LIMIT              optional extra local cap per payment, smallest unit
  *   CREDITCHAIN_ALLOW_MAINNET=1   required before it will touch CreditChain mainnet (pre-audit)
  */
-import { previewIndustryOrder, supplyPreview, industrialPreview, continuityPreview } from "@creditchain/agents";
+import { previewIndustryOrder, supplyPreview, industrialPreview, continuityPreview, readCustody } from "@creditchain/agents";
 import { inspectFundedRight, inspectPortfolioRight } from "@creditchain/agents/capital";
 import { inspectSession } from "@creditchain/agents/session";
 import { inspectAgent, type Event as PassportEvent } from "@creditchain/agents/identity";
@@ -191,6 +191,20 @@ export function createServer(config: Config): McpServer {
       fundedAt:count, assignedAt:count, collectedAt:count, maturity:count, asOf:count, cutoff:count, revoked:z.boolean(),
     },
   }, async (position) => json(inspectPortfolioRight(position)));
+  server.registerTool("custody_review", {
+    title: "Verify a captured planning receipt",
+    description: "Offline inspection only. Obtain the header root and exact checkpoint separately. No payment, signing, drawing access or live authority.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: {
+      record: z.string().min(1).max(200000),
+      root: z.string().regex(/^[a-f0-9]{64}$/),
+      checkpoint: z.string().regex(/^[a-f0-9]{64}$/),
+      seq: z.number().int().min(1).max(96),
+    },
+  }, async ({ record, ...pin }) => {
+    try { return json(await readCustody(record, pin)); }
+    catch { return { isError: true, content: [{ type: "text" as const, text: "Unverified planning record" }] }; }
+  });
   server.registerTool("continuity_review", {
     title: "Inspect an operator change in the planning rehearsal",
     description: "Read-only outstanding claim and spending-cap arithmetic. No finality, signing or payment authority.",

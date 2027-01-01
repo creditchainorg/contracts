@@ -30,3 +30,4 @@ export { previewIndustryOrder, inspectIndustryRight, requestCommitments, type En
 export { supplyRoot, supplyPreview, type Milestone, type Budget } from "./supply.ts";
 export { industrialPreview, type IndustrialTerms } from "./industrial.ts";
 export { continuityPreview, type Continuity } from "./continuity.ts";
+export { readCustody, type CustodyPin } from "./custody.ts";

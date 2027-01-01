@@ -1,0 +1,16 @@
+[profile.default]
+solc = "0.8.24"
+evm_version = "cancun"
+via_ir = true
+optimizer = true
+optimizer_runs = 200
+bytecode_hash = "none"
+cbor_metadata = false
+offline = true
+fuzz.runs = 32
+
+
+[invariant]
+runs=16
+depth=24
+fail_on_revert=true
